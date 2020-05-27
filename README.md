@@ -1,142 +1,160 @@
+# Website Validation Automation Framework
 
-# **Website Validation Automation Tests**
+A modular Selenium and pytest framework for validating the structure, content, navigation, links, and responsive behavior of public websites.
 
-This project contains automated tests for **validating public website content** using **Python, Selenium, and Pytest**.
-The tests open a website, verify key elements like logos, menus, headlines, and footer, and generate an HTML report with the results.
+## Technology stack
 
----
+- Python 3.10+
+- Selenium WebDriver
+- Playwright for Python
+- pytest-playwright
+- pytest
+- pytest-html
 
-## **Project Structure**
+## Project structure
 
-```
+```text
 website_validation_tests/
-│
-├── tests/                  # Test cases
-│   └── test_homepage.py
-├── pages/                  # Page Object Models
-│   ├── base_page.py
-│   └── home_page.py
-├── utils/                  # Utilities and browser helpers
-│   └── browser.py
-├── config/                 # Configurations
-│   └── settings.py
-├── reports/                # Test reports
-├── requirements.txt        # Python dependencies
-├── pytest.ini              # Pytest configuration
-└── run_tests.py            # Entry point for running tests
+├── components/       Reusable header, navigation, and footer components
+├── config/           Central environment-backed settings
+├── pages/            Page objects and reusable Selenium actions
+├── test_data/        Website-specific expected values
+├── tests/            pytest suites and shared fixtures
+├── utils/            Browser, logging, wait, reporting, and screenshot helpers
+├── reports/          Generated HTML reports
+├── screenshots/      Failure screenshots
+├── logs/             Execution logs
+├── .github/workflows/tests.yml
+├── .env.example
+├── pytest.ini
+├── requirements.txt
+└── run_tests.py
 ```
 
----
+## Prerequisites
 
-## **Prerequisites**
+- Python 3.10 or newer
+- Chrome or Firefox
+- Internet access to the target website
 
-* Python 3.10+ installed
-* Chrome browser installed (or adjust browser in `settings.py`)
-* Google Chrome WebDriver installed and added to system PATH
+Selenium Manager normally resolves compatible browser drivers. A browser must still be installed locally.
 
----
+Playwright browser binaries are installed separately with `python -m playwright install`.
 
-## **Setup Instructions**
-
-### 1. Clone the repository
-
-```bash
-git clone <repository_url>
-cd website_validation_tests
-```
-
-### 2. Create a Python virtual environment
+## Installation
 
 ```bash
 python3 -m venv venv
-```
-
-### 3. Activate the virtual environment
-
-**On Windows:**
-
-```bash
-venv\Scripts\activate
-```
-
-**On macOS / Linux:**
-
-```bash
 source venv/bin/activate
-```
-
-### 4. Upgrade pip (optional but recommended)
-
-```bash
-pip install --upgrade pip
-```
-
-### 5. Install project dependencies
-
-```bash
+python -m pip install --upgrade pip
 pip install -r requirements.txt
+python -m playwright install chromium firefox webkit
 ```
 
----
+Copy `.env.example` to `.env` if desired and adjust values. Environment variables are read by `config/settings.py`.
 
-## **Running Tests**
+## Configuration
 
-### Run all tests
+| Setting | Default | Description |
+|---|---|---|
+| `BASE_URL` | `https://globalnews.ca/` | Website under test |
+| `BROWSER` | `chrome` | `chrome` or `firefox` |
+| `HEADLESS` | `false` | Run without a visible browser |
+| `IMPLICIT_WAIT` | `0` | Selenium implicit wait; explicit waits are preferred |
+| `EXPLICIT_WAIT` | `15` | Default explicit wait |
+| `DEFAULT_TIMEOUT` | `15` | Default page operation timeout |
+| `SCREENSHOT_ON_FAILURE` | `true` | Capture a screenshot after failed tests |
+| `LOG_LEVEL` | `INFO` | DEBUG, INFO, WARNING, or ERROR |
+| `REPORT_PATH` | `reports/report.html` | HTML report destination |
+| `EXCLUDE_EXTERNAL_LINKS` | `true` | Validate only links on the target domain |
+| `PLAYWRIGHT_BROWSER` | `chromium` | Default Playwright browser |
+| `PLAYWRIGHT_HEADLESS` | `true` | Default Playwright headless setting |
 
-```bash
-python run_tests.py
-```
+Website-specific data is stored in `test_data/test_data.json`.
 
-### Run with pytest directly
+## Running tests
 
 ```bash
 pytest
+pytest -v
+pytest -m smoke
+pytest -m sanity
+pytest -m regression
+pytest --headless
+pytest --browser firefox
+pytest --browser chrome --headless
+python run_tests.py
 ```
 
-### Run a specific test file
+### Selenium and Playwright engine selection
+
+The project supports independent engine runs and combined runs:
 
 ```bash
-pytest tests/test_homepage.py
+pytest --engine=selenium
+pytest --engine=selenium --browser firefox
+pytest --engine=playwright --browser chromium
+pytest --engine=playwright --browser firefox
+pytest --engine=playwright --browser webkit
+pytest --engine=all --browser chromium
 ```
 
----
+Legacy Selenium browser values remain supported:
 
-## **Test Reports**
+- `--browser chromium` maps to Selenium Chrome.
+- `--browser firefox` is used by both engines.
 
-* HTML report is generated in the `reports/` folder:
+`--headed` uses headed Playwright mode. `--headless` remains available for Selenium and Playwright.
 
-  ```
-  reports/report.html
-  ```
-* Open in a browser to see detailed test results.
+Install only required Playwright browsers or all supported browsers:
 
----
-
-## **Configuration**
-
-* Configurable options are in `config/settings.py`:
-
-```python
-BASE_URL = "https://globalnews.ca/"
-BROWSER = "chrome"
-IMPLICIT_WAIT = 10
-EXPLICIT_WAIT = 15
+```bash
+python -m playwright install chromium
+python -m playwright install firefox
+python -m playwright install webkit
+python -m playwright install chromium firefox webkit
 ```
 
-* You can change `BASE_URL` to test any public website.
+Playwright tests are located in `tests/test_playwright_*.py`. They cover homepage structure, content,
+navigation, internal links, responsive/mobile viewport behavior, image metadata, basic accessibility,
+console/network monitoring, screenshots, and browser compatibility.
 
----
+The HTML report is generated in `reports/report.html`.
 
-## **Extending the Project**
+## Markers
 
-* Add new pages in `pages/` following the **Page Object Model**
-* Add new tests in `tests/`
-* Use `utils/browser.py` helper functions for waits and element checks
+- `smoke`: Critical website-load checks
+- `sanity`: Fast homepage checks
+- `regression`: Navigation, content, links, footer, and responsive checks
+- `playwright`: Playwright-only tests
+- `selenium`: Selenium-only tests
+- `responsive`: Responsive viewport checks
+- `accessibility`: Basic accessibility checks
+- `browser_compatibility`: Cross-browser checks
 
----
+## Browser and reporting behavior
 
-## **Notes**
+- WebDriver lifecycle is managed by a pytest fixture.
+- Selenium explicit waits are centralized in `BasePage`.
+- Failed tests capture screenshots in `screenshots/`.
+- Execution messages are written to the console and `logs/test.log`.
+- `pytest-html` creates a self-contained report.
 
-* No login or credentials are needed since this is for **public page testing**
-* Designed for **easy scalability** for multiple pages and elements
-* Fully compatible with **HTML test reports** using `pytest-html`
+## Adding coverage
+
+1. Add page-specific locators and interactions to a class in `pages/`.
+2. Use `BasePage` helpers instead of placing assertions in page objects.
+3. Reuse components in `components/` for common UI areas.
+4. Add assertions to a focused test file in `tests/`.
+5. Add website-specific expectations to `test_data/test_data.json`.
+
+## CI/CD
+
+`.github/workflows/tests.yml` installs dependencies, runs Chrome in headless mode, and uploads reports, screenshots, and logs as workflow artifacts.
+
+## Troubleshooting
+
+- **Browser not found:** install Chrome or Firefox.
+- **Target returns a challenge page:** website restrictions or bot protection may prevent Selenium validation.
+- **A selector is missing:** update the relevant page-object locator list for the target website.
+- **Certificate or proxy errors:** configure the environment's browser/proxy settings before running CI or locally.

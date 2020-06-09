@@ -1,8 +1,11 @@
+"""Convenience entry point for the pytest suite."""
+
+from __future__ import annotations
+
+import sys
+
 import pytest
 
+
 if __name__ == "__main__":
-    pytest.main([
-        "-m", "sanity",
-        "--html=reports/report.html",
-        "--self-contained-html"
-    ])
+    sys.exit(pytest.main(sys.argv[1:]))

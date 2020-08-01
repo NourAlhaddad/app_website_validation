@@ -1,0 +1,7 @@
+{
+  "globalnews": {
+    "expected_title_contains": "Global News",
+    "minimum_navigation_links": 3,
+    "minimum_headline_length": 10
+  }
+}

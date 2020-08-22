@@ -1,17 +1,31 @@
+"""Smoke and homepage validation tests."""
+
 import pytest
-from utils.browser import get_driver
+
 from pages.home_page import HomePage
-from config.settings import BASE_URL
 
+
+@pytest.mark.smoke
 @pytest.mark.sanity
-def test_homepage_elements():
-    driver = get_driver()
-    driver.get(BASE_URL)
-
+def test_homepage_loads(driver, base_url, test_data):
     homepage = HomePage(driver)
+    homepage.open(base_url)
 
-    assert homepage.logo_displayed(), "Logo not displayed"
-    assert homepage.menu_displayed(), "Top menu not displayed"
-    assert homepage.footer_displayed(), "Footer not displayed"
+    assert homepage.page_ready(), "Document did not reach readyState=complete"
+    assert driver.current_url.startswith(("http://", "https://"))
+    expected = test_data.get("globalnews", {}).get("expected_title_contains")
+    if expected:
+        assert expected.lower() in homepage.get_title().lower()
 
-    driver.quit()
+
+@pytest.mark.smoke
+@pytest.mark.sanity
+def test_homepage_elements(driver, base_url):
+    homepage = HomePage(driver)
+    homepage.open(base_url)
+
+    assert homepage.logo_displayed(), "Main logo is not displayed"
+    assert homepage.header_displayed(), "Page header is not displayed"
+    assert homepage.menu_displayed(), "Top navigation is not displayed"
+    assert homepage.main_content_displayed(), "Main content is not displayed"
+    assert homepage.footer_displayed(), "Footer is not displayed"
